@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Markerless Mobility Device &amp; Gait Analysis — SPH20011</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap');
+
+  :root{
+    font-size:17.5px;
+    --ink:#12161c;
+    --ink-soft:#5b6570;
+    --ink-faint:#8b93a0;
+    --paper:#eef0f3;
+    --surface:#ffffff;
+    --line:#dde1e6;
+    --line-strong:#c2c8d1;
+
+    --red:#a6291f;
+    --red-dark:#7a1d15;
+    --accent-bg:#f7e4e1;
+    --ok:#2e8b57;
+
+    --mono:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;
+    --display:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --radius:10px;
+    --radius-sm:7px;
+    --shadow-card:0 1px 2px rgba(18,22,28,.05), 0 10px 28px -18px rgba(18,22,28,.22);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--paper); color:var(--ink); line-height:1.55;
+  }
+  header{
+    background:linear-gradient(160deg,var(--ink) 0%,#1a2129 60%,var(--red-dark) 150%);
+    color:#fff; padding:32px 24px 26px;
+  }
+  header .eyebrow{
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.14em; text-transform:uppercase;
+    color:#f1a79e; margin:0 0 10px 0; display:flex; align-items:center; gap:8px;
+  }
+  header .eyebrow::before{
+    content:''; width:7px; height:7px; border-radius:50%; background:#ff6b52;
+    box-shadow:0 0 0 3px rgba(255,107,82,.28);
+  }
+  header h1{margin:0 0 8px 0; font-family:var(--display); font-weight:600; font-size:1.5rem; letter-spacing:-.01em;}
+  header p{margin:0; opacity:.82; font-size:.92rem; max-width:860px;}
+
+  .wrap{max-width:1160px; margin:0 auto; padding:24px;}
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:20px 22px; margin-bottom:20px; box-shadow:var(--shadow-card);
+  }
+  .card h2{
+    font-family:var(--display); font-weight:600; font-size:1.05rem; margin:0 0 4px 0;
+    display:flex; align-items:center; gap:10px;
+  }
+  .card .step-num{
+    background:var(--ink); color:#f1a79e; width:26px; height:26px; border-radius:7px;
+    display:inline-flex; align-items:center; justify-content:center; font-size:.72rem; flex-shrink:0;
+    font-family:var(--mono); font-weight:700;
+  }
+  .card .sub{color:var(--ink-soft); font-size:.85rem; margin:0 0 14px 0;}
+  code{
+    font-family:var(--mono); font-size:.86em; background:var(--accent-bg); color:var(--red-dark);
+    padding:1px 5px; border-radius:4px;
+  }
+  fieldset{border:none; padding:0; margin:0 0 12px 0;}
+  legend{
+    font-family:var(--mono); font-weight:700; font-size:.72rem; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--ink-soft); margin-bottom:8px; padding:0;
+  }
+  label{font-weight:600; font-size:.85rem;}
+  .row{display:flex; gap:12px; flex-wrap:wrap; align-items:center;}
+  .row > div{flex:1; min-width:150px;}
+  input[type=number], input[type=text], select{
+    width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:var(--radius-sm); font-size:.88rem;
+    font-family:inherit; background:#fff; color:var(--ink);
+  }
+  select{cursor:pointer;}
+  small.hint{display:block; color:var(--ink-soft); font-size:.78rem; margin-top:4px;}
+  input[type=file]{display:none;}
+
+  button{
+    font-family:inherit; font-size:.86rem; font-weight:600; padding:9px 16px; border-radius:var(--radius-sm);
+    border:1px solid var(--red); cursor:pointer; transition:.14s ease;
+  }
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  button:active:not(:disabled){transform:translateY(1px);}
+  .btn-primary{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .btn-primary:hover:not(:disabled){background:#050708; box-shadow:0 0 0 3px var(--accent-bg);}
+  .btn-secondary{background:#fff; color:var(--red-dark); border:1px solid var(--line);}
+  .btn-secondary:hover:not(:disabled){border-color:var(--red); background:var(--accent-bg);}
+  .btn-small{padding:6px 11px; font-size:.78rem;}
+  .icon-btn{display:inline-flex; align-items:center; gap:7px;}
+
+  .video-stage{position:relative; display:inline-block; max-width:100%; background:#000; border-radius:var(--radius-sm); overflow:hidden;}
+  .video-stage video{display:block; max-width:100%; height:auto;}
+  .video-stage canvas{position:absolute; top:0; left:0; width:100%; height:100%; cursor:crosshair;}
+  .playback-row{display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap;}
+  .scrub{flex:1; min-width:180px;}
+  #statusLine{font-family:var(--mono); font-size:.78rem; color:var(--ink-soft); margin-top:8px;}
+  #statusLine.tracking{color:var(--ok);}
+  #statusLine.warn{color:var(--red-dark);}
+
+  .mode-panel{display:none;}
+  .mode-panel.active{display:block;}
+
+  .event-log{
+    border:1px solid var(--line); border-radius:var(--radius-sm); max-height:180px; overflow-y:auto;
+    background:var(--paper); margin-top:10px;
+  }
+  .event-row{
+    display:flex; justify-content:space-between; align-items:center; padding:6px 12px;
+    font-family:var(--mono); font-size:.78rem; border-top:1px solid var(--line);
+  }
+  .event-row:first-child{border-top:none;}
+  .event-row button{padding:3px 9px; font-size:.7rem;}
+
+  table.results-table{border-collapse:collapse; width:100%; margin-top:6px; font-size:.86rem;}
+  table.results-table th, table.results-table td{border:1px solid var(--line); padding:9px 10px; text-align:center;}
+  table.results-table thead th{background:var(--ink); color:#f1a79e; font-weight:600; font-family:var(--display); font-size:.8rem;}
+  table.results-table thead th .unit{display:block; font-weight:500; font-size:.8em; opacity:.85;}
+  table.results-table tbody th{background:var(--paper); font-family:var(--mono); font-weight:700; font-size:.8rem;}
+  table.results-table tbody td{font-family:var(--mono);}
+  table.results-table tbody td.empty{color:var(--ink-faint); font-family:inherit;}
+  table.results-table tbody td input{
+    width:60px; padding:5px; border:1px solid var(--line); border-radius:5px; font-family:var(--mono); text-align:center; font-size:.85rem;
+  }
+
+  .calib-status{font-family:var(--mono); font-size:.8rem; margin-top:8px; color:var(--ink-soft);}
+  .calib-status.done{color:var(--ok);}
+
+  footer{text-align:center; color:var(--ink-faint); font-size:.76rem; padding:24px 20px 32px; font-family:var(--mono);}
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Markerless motion capture, in the browser</p>
+  <h1>Markerless Mobility Device &amp; Gait Analysis</h1>
+  <p>Replaces Kinovea's manual point-by-point digitising with automatic pose tracking (MediaPipe) — you mark the moments that matter (heel strike, push, release), the skeleton position at that instant comes from the tracker. Everything runs locally in your browser; your video is never uploaded anywhere. First load needs an internet connection once, to fetch the ~6&nbsp;MB pose model.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- STEP 1: LOAD VIDEO -->
+  <div class="card">
+    <h2><span class="step-num">1</span>Load your trial video</h2>
+    <p class="sub">A side-on (sagittal) view works best for walking/stairs; a view facing the wheel works best for wheelchair propulsion — same framing you'd use for Kinovea.</p>
+    <input type="file" id="videoInput" accept="video/*">
+    <div class="row" style="margin-bottom:12px;">
+      <button class="btn-primary icon-btn" type="button" onclick="document.getElementById('videoInput').click()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+        Choose video file
+      </button>
+      <div style="max-width:140px;">
+        <label style="font-size:.75rem;">Video FPS</label>
+        <input type="number" id="fpsInput" value="30" min="1" max="240" step="1">
+      </div>
+    </div>
+
+    <div class="video-stage" id="videoStage" style="display:none;">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+    </div>
+
+    <div class="playback-row" id="playbackControls" style="display:none;">
+      <button class="btn-secondary btn-small" onclick="stepFrame(-1)">⏮ −1 frame</button>
+      <button class="btn-secondary btn-small" id="playPauseBtn" onclick="togglePlay()">▶ Play</button>
+      <button class="btn-secondary btn-small" onclick="stepFrame(1)">+1 frame ⏭</button>
+      <input type="range" class="scrub" id="scrubBar" min="0" max="1000" value="0" step="1">
+    </div>
+    <div id="statusLine">Load a video to begin.</div>
+  </div>
+
+  <!-- STEP 2: MODE + CALIBRATION -->
+  <div class="card">
+    <h2><span class="step-num">2</span>Movement type &amp; calibration</h2>
+    <p class="sub">Pick the measurement pattern that matches your task — this determines which fields and calculations appear below. Normal / crutches / walker walking all share the same gait-event approach, so they're one mode with an editable side label.</p>
+    <div class="row">
+      <div>
+        <label>Movement mode</label>
+        <select id="modeSelect" onchange="onModeChange()">
+          <option value="walking">Walking gait (normal / crutches / walker)</option>
+          <option value="stairs">Stairs (crutches, up or down)</option>
+          <option value="wheelchair">Wheelchair propulsion</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Distance calibration (walking + stairs + wheelchair all need it) -->
+    <fieldset style="margin-top:14px;">
+      <legend>Distance calibration <span style="color:var(--red); font-weight:700;">required</span></legend>
+      <p class="sub" style="margin-top:-4px;">Click two points in the video that span a known real-world distance (e.g. the 5&nbsp;m walkway markers), then enter that distance.</p>
+      <div class="row">
+        <div>
+          <button class="btn-secondary btn-small" onclick="startCalibClick('distance')">Click 2 points on video</button>
+        </div>
+        <div>
+          <label>Real-world distance (m)</label>
+          <input type="number" id="calibDistanceM" value="5" min="0.01" step="0.01">
+        </div>
+      </div>
+      <div class="calib-status" id="distanceCalibStatus">Not yet calibrated.</div>
+    </fieldset>
+
+    <!-- Wheel calibration (wheelchair mode only) -->
+    <fieldset id="wheelCalibFieldset" style="display:none;">
+      <legend>Wheel calibration <span style="color:var(--red); font-weight:700;">required</span></legend>
+      <p class="sub" style="margin-top:-4px;">Click the centre of the wheel hub, then a point on the wheel rim. This gives the reference used to work out hand position on the rim.</p>
+      <button class="btn-secondary btn-small" onclick="startCalibClick('wheel')">Click hub then rim</button>
+      <div class="calib-status" id="wheelCalibStatus">Not yet calibrated.</div>
+    </fieldset>
+  </div>
+
+  <!-- STEP 3: EVENT MARKING (mode-specific) -->
+  <div class="card">
+    <h2><span class="step-num">3</span>Mark events for this trial</h2>
+
+    <div class="mode-panel active" id="panel-walking">
+      <div class="row">
+        <div>
+          <label>Label for tracked side</label>
+          <input type="text" id="walkingSideLabel" value="Right" placeholder="e.g. Right, or Injured side">
+          <small class="hint">Matches the column heading in your table, e.g. "Step Length — injured side".</small>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn-secondary" onclick="markWalkingEvent('tracked')">Mark heel strike — tracked side</button>
+        <button class="btn-secondary" onclick="markWalkingEvent('other')">Mark heel strike — other side</button>
+      </div>
+      <div class="event-log" id="walkingEventLog"></div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn-small btn-secondary" onclick="clearEvents()">Clear events</button>
+        <button class="btn-primary" onclick="computeWalkingAndAdd()">Compute trial → add to table</button>
+      </div>
+    </div>
+
+    <div class="mode-panel" id="panel-stairs">
+      <div class="row">
+        <div>
+          <label>Direction</label>
+          <select id="stairsDirection">
+            <option value="up">Up</option>
+            <option value="down">Down</option>
+          </select>
+        </div>
+      </div>
+      <p class="sub">Mark every foot contact with a stair. Cadence is calculated from the timing automatically — peak force and loading rate come from the force plate (Hawkin Dynamics), not the video, so enter those directly.</p>
+      <button class="btn-secondary" onclick="markStairsEvent()">Mark step contact</button>
+      <div class="event-log" id="stairsEventLog"></div>
+      <div class="row" style="margin-top:10px;">
+        <div>
+          <label>Peak force — injured side (N)</label>
+          <input type="number" id="stairsPeakForceInjured" placeholder="from force plate">
+        </div>
+        <div>
+          <label>Peak force — healthy side (N)</label>
+          <input type="number" id="stairsPeakForceHealthy" placeholder="from force plate">
+        </div>
+        <div>
+          <label>Peak loading rate (N/s)</label>
+          <input type="number" id="stairsLoadingRate" placeholder="from force plate">
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn-small btn-secondary" onclick="clearEvents()">Clear events</button>
+        <button class="btn-primary" onclick="computeStairsAndAdd()">Compute trial → add to table</button>
+      </div>
+    </div>
+
+    <div class="mode-panel" id="panel-wheelchair">
+      <p class="sub">Click "Mark push" or "Mark release", then click exactly where the hand contacts the rim on the video — that clicked point (not the tracked wrist, which sits a little off the actual contact point) is what the angle is measured from. A shoulder-position trace between pushes gives distance per cycle and speed.</p>
+      <div class="row">
+        <button class="btn-secondary" onclick="markWheelchairEvent('push')">Mark push</button>
+        <button class="btn-secondary" onclick="markWheelchairEvent('release')">Mark release</button>
+      </div>
+      <div class="event-log" id="wheelchairEventLog"></div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn-small btn-secondary" onclick="clearEvents()">Clear events</button>
+        <button class="btn-primary" onclick="computeWheelchairAndAdd()">Compute trial → add to table</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4: RESULTS -->
+  <div class="card">
+    <h2><span class="step-num">4</span>Results table</h2>
+
+    <div class="mode-panel active" id="table-walking">
+      <table class="results-table">
+        <thead><tr>
+          <th></th>
+          <th id="walkingStepHeader">Step Length<span class="unit">(m)</span></th>
+          <th>Stride length<span class="unit">(m)</span></th>
+          <th>Cadence<span class="unit">(steps/min)</span></th>
+          <th>Speed<span class="unit">(m/s)</span></th>
+        </tr></thead>
+        <tbody id="walkingTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="mode-panel" id="table-stairs">
+      <table class="results-table">
+        <thead><tr>
+          <th></th>
+          <th>Cadence<span class="unit">(steps/min)</span></th>
+          <th>Peak force — injured<span class="unit">(N)</span></th>
+          <th>Peak force — healthy<span class="unit">(N)</span></th>
+          <th>Peak loading rate<span class="unit">(N/s)</span></th>
+        </tr></thead>
+        <tbody id="stairsTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="mode-panel" id="table-wheelchair">
+      <table class="results-table">
+        <thead><tr>
+          <th></th>
+          <th>Distance per cycle<span class="unit">(m)</span></th>
+          <th>Speed<span class="unit">(m/s)</span></th>
+          <th>Hand position — push<span class="unit">(° from vertical, + = clockwise)</span></th>
+          <th>Hand position — release<span class="unit">(° from vertical, + = clockwise)</span></th>
+        </tr></thead>
+        <tbody id="wheelchairTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <button class="btn-secondary" onclick="downloadCsv()">Download table as CSV</button>
+      <button class="btn-secondary" onclick="addBlankTrialRow()">Add blank trial row</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>SPH20011 - Dr Kath Shorter - 2026</footer>
+
+<script type="module">
+import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+// MediaPipe Pose landmark indices used in this tool
+const LM = { L_SHOULDER:11, R_SHOULDER:12, L_WRIST:15, R_WRIST:16, L_HIP:23, R_HIP:24, L_HEEL:29, R_HEEL:30 };
+
+const video = document.getElementById('video');
+const overlay = document.getElementById('overlay');
+const ctx = overlay.getContext('2d');
+const statusLine = document.getElementById('statusLine');
+
+let poseLandmarker = null;
+let modelReady = false;
+let currentLandmarks = null; // most recent detection, normalized [0,1] coords
+let isPlaying = false;
+let calibMode = null;        // 'distance' | 'wheel' | null — which calibration click sequence is active
+let calibClicks = [];
+let pendingHandClick = null; // {eventType, t, ref} — set while waiting for the student to click the hand's position on the rim
+let distanceCalib = null;    // { pxDist } — real-world metres is read fresh at compute time, not frozen here
+let wheelCalib = null;       // { cx, cy } in pixel coords (video-native resolution)
+
+let events = [];             // current trial's marked events, mode-specific shape
+let mode = 'walking';
+
+// ---------------------------------------------------------------
+// MODEL LOADING
+// ---------------------------------------------------------------
+async function initPose(){
+  statusLine.textContent = 'Loading pose model (first time only — needs internet)…';
+  try{
+    const vision = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
+    poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+        delegate: "GPU"
+      },
+      runningMode: "VIDEO",
+      numPoses: 1
+    });
+    modelReady = true;
+    statusLine.textContent = 'Pose model ready. Load a video to begin tracking.';
+  }catch(err){
+    statusLine.className = 'warn';
+    statusLine.textContent = 'Could not load the pose model — check your internet connection and reload the page. (' + err.message + ')';
+    console.error(err);
+  }
+}
+initPose();
+
+// ---------------------------------------------------------------
+// VIDEO LOADING & PLAYBACK
+// ---------------------------------------------------------------
+document.getElementById('videoInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  video.src = URL.createObjectURL(file);
+  document.getElementById('videoStage').style.display = 'inline-block';
+  document.getElementById('playbackControls').style.display = 'flex';
+});
+
+video.addEventListener('loadedmetadata', function(){
+  overlay.width = video.videoWidth;
+  overlay.height = video.videoHeight;
+  document.getElementById('scrubBar').max = Math.round(video.duration * 1000);
+  detectCurrentFrame();
+});
+
+video.addEventListener('seeked', detectCurrentFrame);
+
+document.getElementById('scrubBar').addEventListener('input', function(){
+  video.pause();
+  isPlaying = false;
+  document.getElementById('playPauseBtn').textContent = '▶ Play';
+  video.currentTime = this.value / 1000;
+});
+
+function togglePlay(){
+  if(!video.src) return;
+  if(isPlaying){
+    video.pause(); isPlaying = false;
+    document.getElementById('playPauseBtn').textContent = '▶ Play';
+  } else {
+    video.play(); isPlaying = true;
+    document.getElementById('playPauseBtn').textContent = '⏸ Pause';
+    playLoop();
+  }
+}
+
+function playLoop(){
+  if(!isPlaying) return;
+  document.getElementById('scrubBar').value = Math.round(video.currentTime * 1000);
+  detectCurrentFrame();
+  if(video.requestVideoFrameCallback){
+    video.requestVideoFrameCallback(playLoop);
+  } else {
+    requestAnimationFrame(playLoop);
+  }
+}
+
+video.addEventListener('pause', ()=>{ isPlaying = false; document.getElementById('playPauseBtn').textContent = '▶ Play'; });
+video.addEventListener('ended', ()=>{ isPlaying = false; document.getElementById('playPauseBtn').textContent = '▶ Play'; });
+
+function stepFrame(direction){
+  video.pause();
+  isPlaying = false;
+  document.getElementById('playPauseBtn').textContent = '▶ Play';
+  const fps = parseFloat(document.getElementById('fpsInput').value) || 30;
+  video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + direction/fps));
+}
+
+// ---------------------------------------------------------------
+// POSE DETECTION + OVERLAY DRAWING
+// ---------------------------------------------------------------
+function detectCurrentFrame(){
+  document.getElementById('scrubBar').value = Math.round(video.currentTime * 1000);
+  if(!modelReady || video.readyState < 2){
+    drawOverlay(null);
+    return;
+  }
+  const result = poseLandmarker.detectForVideo(video, performance.now());
+  if(result.landmarks && result.landmarks.length > 0){
+    currentLandmarks = result.landmarks[0];
+    statusLine.className = 'tracking';
+    statusLine.textContent = `Tracking active — t = ${video.currentTime.toFixed(3)}s`;
+  } else {
+    currentLandmarks = null;
+    statusLine.className = 'warn';
+    statusLine.textContent = `No person detected at t = ${video.currentTime.toFixed(3)}s — check framing/lighting.`;
+  }
+  drawOverlay(currentLandmarks);
+}
+
+const SKELETON_EDGES = [
+  [LM.L_SHOULDER,LM.R_SHOULDER],[LM.L_SHOULDER,LM.L_WRIST],[LM.R_SHOULDER,LM.R_WRIST],
+  [LM.L_SHOULDER,LM.L_HIP],[LM.R_SHOULDER,LM.R_HIP],[LM.L_HIP,LM.R_HIP],
+  [LM.L_HIP,LM.L_HEEL],[LM.R_HIP,LM.R_HEEL],
+];
+
+function drawOverlay(landmarks){
+  ctx.clearRect(0,0,overlay.width,overlay.height);
+  if(landmarks){
+    ctx.strokeStyle = '#3fe0c5'; ctx.lineWidth = 2;
+    SKELETON_EDGES.forEach(([a,b])=>{
+      if(!landmarks[a] || !landmarks[b]) return;
+      ctx.beginPath();
+      ctx.moveTo(landmarks[a].x*overlay.width, landmarks[a].y*overlay.height);
+      ctx.lineTo(landmarks[b].x*overlay.width, landmarks[b].y*overlay.height);
+      ctx.stroke();
+    });
+    ctx.fillStyle = '#ff6b52';
+    landmarks.forEach(p=>{
+      ctx.beginPath();
+      ctx.arc(p.x*overlay.width, p.y*overlay.height, 4, 0, 2*Math.PI);
+      ctx.fill();
+    });
+  }
+  // Calibration markers
+  ctx.fillStyle = '#f1a79e';
+  calibClicks.forEach(p=>{
+    ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, 2*Math.PI); ctx.fill();
+  });
+  if(wheelCalib){
+    ctx.strokeStyle = '#f1a79e'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(wheelCalib.cx, wheelCalib.cy, wheelCalib.r, 0, 2*Math.PI); ctx.stroke();
+  }
+}
+
+// ---------------------------------------------------------------
+// CALIBRATION (click-based)
+// ---------------------------------------------------------------
+function startCalibClick(which){
+  pendingHandClick = null; // only one click-mode active at a time
+  calibMode = which;
+  calibClicks = [];
+  statusLine.className = '';
+  statusLine.textContent = which === 'distance'
+    ? 'Click 2 points spanning your known distance on the video.'
+    : 'Click the wheel hub centre, then a point on the rim.';
+}
+
+function getVideoPixelCoords(evt){
+  const rect = overlay.getBoundingClientRect();
+  const scaleX = overlay.width / rect.width;
+  const scaleY = overlay.height / rect.height;
+  return { x:(evt.clientX-rect.left)*scaleX, y:(evt.clientY-rect.top)*scaleY };
+}
+
+overlay.addEventListener('click', function(evt){
+  // Hand-position click takes priority — it's a single click, resolved immediately.
+  if(pendingHandClick){
+    const p = getVideoPixelCoords(evt);
+    events.push({
+      type: pendingHandClick.eventType,
+      t: pendingHandClick.t,
+      hand: p,
+      ref: pendingHandClick.ref,
+    });
+    events.sort((a,b)=>a.t-b.t);
+    renderEventLog();
+    statusLine.className = 'tracking';
+    statusLine.textContent = `${pendingHandClick.eventType} position recorded at (${p.x.toFixed(0)}, ${p.y.toFixed(0)}).`;
+    pendingHandClick = null;
+    drawOverlay(currentLandmarks);
+    return;
+  }
+
+  if(!calibMode) return;
+  const p = getVideoPixelCoords(evt);
+  calibClicks.push(p);
+  drawOverlay(currentLandmarks);
+
+  if(calibMode === 'distance' && calibClicks.length === 2){
+    const [a,b] = calibClicks;
+    const pxSpan = Math.hypot(b.x-a.x, b.y-a.y);
+    distanceCalib = { pxDist: pxSpan };
+    const el = document.getElementById('distanceCalibStatus');
+    el.textContent = `Calibrated span: ${pxSpan.toFixed(0)} px. The real-world distance is read from the field above every time you compute a trial, so you can change it any time afterwards.`;
+    el.classList.add('done');
+    calibMode = null; calibClicks = [];
+  }
+  if(calibMode === 'wheel' && calibClicks.length === 2){
+    const [center,rim] = calibClicks;
+    const r = Math.hypot(rim.x-center.x, rim.y-center.y);
+    wheelCalib = { cx:center.x, cy:center.y, r };
+    const el = document.getElementById('wheelCalibStatus');
+    el.textContent = `Calibrated: hub at (${center.x.toFixed(0)}, ${center.y.toFixed(0)}), radius ${r.toFixed(0)} px`;
+    el.classList.add('done');
+    calibMode = null; calibClicks = [];
+    drawOverlay(currentLandmarks);
+  }
+});
+
+// ---------------------------------------------------------------
+// MODE SWITCHING
+// ---------------------------------------------------------------
+function onModeChange(){
+  mode = document.getElementById('modeSelect').value;
+  ['walking','stairs','wheelchair'].forEach(m=>{
+    document.getElementById('panel-'+m).classList.toggle('active', m===mode);
+    document.getElementById('table-'+m).classList.toggle('active', m===mode);
+  });
+  document.getElementById('wheelCalibFieldset').style.display = mode==='wheelchair' ? 'block' : 'none';
+  clearEvents();
+}
+
+// ---------------------------------------------------------------
+// EVENT MARKING
+// ---------------------------------------------------------------
+function clearEvents(){
+  events = [];
+  renderEventLog();
+}
+
+function renderEventLog(){
+  const logId = mode==='walking' ? 'walkingEventLog' : mode==='stairs' ? 'stairsEventLog' : 'wheelchairEventLog';
+  const container = document.getElementById(logId);
+  container.innerHTML = '';
+  events.forEach((ev, i)=>{
+    const row = document.createElement('div');
+    row.className = 'event-row';
+    const desc = mode==='walking' ? `${ev.side} · t=${ev.t.toFixed(3)}s`
+               : mode==='stairs'  ? `contact · t=${ev.t.toFixed(3)}s`
+               : `${ev.type} · t=${ev.t.toFixed(3)}s`;
+    row.innerHTML = `<span>${i+1}. ${desc}</span>`;
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn-small btn-secondary';
+    delBtn.textContent = 'Remove';
+    delBtn.onclick = ()=>{ events.splice(i,1); renderEventLog(); };
+    row.appendChild(delBtn);
+    container.appendChild(row);
+  });
+}
+
+function requireLandmarksOrWarn(){
+  if(!currentLandmarks){
+    alert('No pose detected on the current frame — step to a frame where the person is clearly visible before marking an event.');
+    return false;
+  }
+  return true;
+}
+
+function markWalkingEvent(side){
+  if(!requireLandmarksOrWarn()) return;
+  const isTrackedOnLeft = side === 'tracked'; // arbitrary mapping; we just need a consistent foot per side label
+  const heel = isTrackedOnLeft ? currentLandmarks[LM.R_HEEL] : currentLandmarks[LM.L_HEEL];
+  events.push({ side, t: video.currentTime, pos: { x: heel.x*overlay.width, y: heel.y*overlay.height } });
+  events.sort((a,b)=>a.t-b.t);
+  renderEventLog();
+}
+
+function markStairsEvent(){
+  if(!requireLandmarksOrWarn()) return;
+  const heel = currentLandmarks[LM.R_HEEL] || currentLandmarks[LM.L_HEEL];
+  events.push({ t: video.currentTime, pos: { x: heel.x*overlay.width, y: heel.y*overlay.height } });
+  events.sort((a,b)=>a.t-b.t);
+  renderEventLog();
+}
+
+function markWheelchairEvent(type){
+  if(!requireLandmarksOrWarn()) return;
+  const shoulder = currentLandmarks[LM.R_SHOULDER];
+  calibMode = null; calibClicks = []; // only one click-mode active at a time
+  pendingHandClick = {
+    eventType: type,
+    t: video.currentTime,
+    ref: { x: shoulder.x*overlay.width, y: shoulder.y*overlay.height },
+  };
+  statusLine.className = '';
+  statusLine.textContent = `Click exactly where the hand contacts the rim (${type}).`;
+}
+
+// ---------------------------------------------------------------
+// PURE CALCULATION FUNCTIONS (unit-testable independent of the DOM)
+// ---------------------------------------------------------------
+function signedDeg(v){ return (v >= 0 ? '+' : '') + v.toFixed(0) + '°'; }
+
+function pxDist(a,b){ return Math.hypot(b.x-a.x, b.y-a.y); }
+
+function computeWalkingTrial(evts, pxPerM){
+  if(evts.length < 2) throw new Error('Need at least 2 heel-strike events.');
+  const sorted = [...evts].sort((a,b)=>a.t-b.t);
+  const stepLens = [], strideLens = [], stepTimes = [];
+  for(let i=1;i<sorted.length;i++){
+    stepLens.push(pxDist(sorted[i-1].pos, sorted[i].pos) / pxPerM);
+    stepTimes.push(sorted[i].t - sorted[i-1].t);
+  }
+  for(let i=2;i<sorted.length;i++){
+    strideLens.push(pxDist(sorted[i-2].pos, sorted[i].pos) / pxPerM);
+  }
+  const totalDist = stepLens.reduce((s,v)=>s+v,0);
+  const totalTime = sorted[sorted.length-1].t - sorted[0].t;
+  const cadence = (sorted.length-1) / totalTime * 60;
+  const speed = totalDist / totalTime;
+  const avg = arr => arr.length ? arr.reduce((s,v)=>s+v,0)/arr.length : null;
+  return {
+    stepLength: avg(stepLens),
+    strideLength: avg(strideLens),
+    cadence, speed,
+    trace: sorted.map(e=>({t:e.t, y:e.pos.y}))
+  };
+}
+
+function computeStairsTrial(evts){
+  if(evts.length < 2) throw new Error('Need at least 2 step-contact events.');
+  const sorted = [...evts].sort((a,b)=>a.t-b.t);
+  const totalTime = sorted[sorted.length-1].t - sorted[0].t;
+  const cadence = (sorted.length-1) / totalTime * 60;
+  return { cadence, trace: sorted.map(e=>({t:e.t, y:e.pos.y})) };
+}
+
+function angleFromVertical(point, wheelCenter){
+  // Angle between the hub's vertical line (straight up) and the line from the
+  // hub to the hand, signed: positive = hand rotated clockwise of vertical,
+  // negative = anticlockwise. Range (-180°, 180°] — no wraparound, since
+  // "relative to vertical" is naturally a signed deviation either side of it.
+  const dx = point.x - wheelCenter.cx, dy = point.y - wheelCenter.cy;
+  return Math.atan2(dx, -dy) * 180 / Math.PI;
+}
+
+function computeWheelchairTrial(evts, pxPerM, wheel){
+  const pushes = evts.filter(e=>e.type==='push').sort((a,b)=>a.t-b.t);
+  const releases = evts.filter(e=>e.type==='release').sort((a,b)=>a.t-b.t);
+  if(pushes.length < 1 || releases.length < 1) throw new Error('Need at least one push and one release event.');
+  if(!wheel) throw new Error('Wheel calibration required before computing hand position.');
+
+  const pushAngles = pushes.map(e => angleFromVertical(e.hand, wheel));
+  const releaseAngles = releases.map(e => angleFromVertical(e.hand, wheel));
+  const avg = arr => arr.reduce((s,v)=>s+v,0)/arr.length;
+
+  let distPerCycle = null, speed = null;
+  if(pushes.length >= 2){
+    const cycleDists = [];
+    for(let i=1;i<pushes.length;i++) cycleDists.push(pxDist(pushes[i-1].ref, pushes[i].ref)/pxPerM);
+    distPerCycle = avg(cycleDists);
+    const totalDist = cycleDists.reduce((s,v)=>s+v,0);
+    const totalTime = pushes[pushes.length-1].t - pushes[0].t;
+    speed = totalDist / totalTime;
+  }
+
+  return {
+    distPerCycle, speed,
+    handPositionPush: avg(pushAngles),
+    handPositionRelease: avg(releaseAngles),
+  };
+}
+
+// ---------------------------------------------------------------
+// TABLE MANAGEMENT
+// ---------------------------------------------------------------
+const tableRows = { walking: [], stairs: [], wheelchair: [] };
+
+function renderTable(m){
+  const body = document.getElementById(m+'TableBody');
+  body.innerHTML = '';
+  const rows = tableRows[m].length ? tableRows[m] : [null,null,null];
+  rows.forEach((row,i)=>{
+    const tr = document.createElement('tr');
+    if(!row){
+      tr.innerHTML = `<th>Trial ${i+1}</th><td class="empty">–</td><td class="empty">–</td><td class="empty">–</td><td class="empty">–</td>`;
+    } else if(m==='walking'){
+      tr.innerHTML = `<th>Trial ${i+1}</th>
+        <td>${row.stepLength.toFixed(3)}</td>
+        <td>${row.strideLength !== null ? row.strideLength.toFixed(3) : '—'}</td>
+        <td>${row.cadence.toFixed(1)}</td>
+        <td>${row.speed.toFixed(2)}</td>`;
+    } else if(m==='stairs'){
+      tr.innerHTML = `<th>Trial ${i+1} (${row.direction})</th>
+        <td>${row.cadence.toFixed(1)}</td>
+        <td>${row.peakForceInjured ?? '—'}</td>
+        <td>${row.peakForceHealthy ?? '—'}</td>
+        <td>${row.loadingRate ?? '—'}</td>`;
+    } else if(m==='wheelchair'){
+      tr.innerHTML = `<th>Trial ${i+1}</th>
+        <td>${row.distPerCycle !== null ? row.distPerCycle.toFixed(3) : '—'}</td>
+        <td>${row.speed !== null ? row.speed.toFixed(2) : '—'}</td>
+        <td>${signedDeg(row.handPositionPush)}</td>
+        <td>${signedDeg(row.handPositionRelease)}</td>`;
+    }
+    body.appendChild(tr);
+  });
+}
+
+function addBlankTrialRow(){
+  tableRows[mode].push(null);
+  renderTable(mode);
+}
+
+function getCurrentPxPerM(){
+  if(!distanceCalib) throw new Error('Complete distance calibration first.');
+  const metres = parseFloat(document.getElementById('calibDistanceM').value);
+  if(!metres || metres <= 0) throw new Error('Enter a valid real-world distance (m) before computing.');
+  return distanceCalib.pxDist / metres;
+}
+
+function computeWalkingAndAdd(){
+  try{
+    const pxPerM = getCurrentPxPerM();
+    const result = computeWalkingTrial(events, pxPerM);
+    tableRows.walking.push(result);
+    document.getElementById('walkingStepHeader').innerHTML =
+      `Step Length — ${document.getElementById('walkingSideLabel').value}<span class="unit">(m)</span>`;
+    renderTable('walking');
+    clearEvents();
+  }catch(err){ alert(err.message); }
+}
+
+function computeStairsAndAdd(){
+  try{
+    const result = computeStairsTrial(events);
+    result.direction = document.getElementById('stairsDirection').value;
+    result.peakForceInjured = document.getElementById('stairsPeakForceInjured').value || null;
+    result.peakForceHealthy = document.getElementById('stairsPeakForceHealthy').value || null;
+    result.loadingRate = document.getElementById('stairsLoadingRate').value || null;
+    tableRows.stairs.push(result);
+    renderTable('stairs');
+    clearEvents();
+  }catch(err){ alert(err.message); }
+}
+
+function computeWheelchairAndAdd(){
+  try{
+    const pxPerM = getCurrentPxPerM();
+    const result = computeWheelchairTrial(events, pxPerM, wheelCalib);
+    tableRows.wheelchair.push(result);
+    renderTable('wheelchair');
+    clearEvents();
+  }catch(err){ alert(err.message); }
+}
+
+// ---------------------------------------------------------------
+// CSV EXPORT
+// ---------------------------------------------------------------
+function downloadCsv(){
+  const rows = tableRows[mode];
+  if(!rows.length){ alert('No computed trials to export for this mode yet.'); return; }
+  let header, lines;
+  if(mode==='walking'){
+    header = 'Trial,Step Length (m),Stride length (m),Cadence (steps/min),Speed (m/s)';
+    lines = rows.map((r,i)=>`${i+1},${r.stepLength.toFixed(3)},${r.strideLength?.toFixed(3)??''},${r.cadence.toFixed(1)},${r.speed.toFixed(2)}`);
+  } else if(mode==='stairs'){
+    header = 'Trial,Direction,Cadence (steps/min),Peak force injured (N),Peak force healthy (N),Peak loading rate (N/s)';
+    lines = rows.map((r,i)=>`${i+1},${r.direction},${r.cadence.toFixed(1)},${r.peakForceInjured??''},${r.peakForceHealthy??''},${r.loadingRate??''}`);
+  } else {
+    header = 'Trial,Distance per cycle (m),Speed (m/s),Hand position push (deg),Hand position release (deg)';
+    lines = rows.map((r,i)=>`${i+1},${r.distPerCycle?.toFixed(3)??''},${r.speed?.toFixed(2)??''},${signedDeg(r.handPositionPush)},${signedDeg(r.handPositionRelease)}`);
+  }
+  const csv = [header, ...lines].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${mode}_results.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ---------------------------------------------------------------
+// Expose functions needed by inline onclick/onchange handlers
+// ---------------------------------------------------------------
+window.togglePlay = togglePlay;
+window.stepFrame = stepFrame;
+window.startCalibClick = startCalibClick;
+window.onModeChange = onModeChange;
+window.markWalkingEvent = markWalkingEvent;
+window.markStairsEvent = markStairsEvent;
+window.markWheelchairEvent = markWheelchairEvent;
+window.clearEvents = clearEvents;
+window.computeWalkingAndAdd = computeWalkingAndAdd;
+window.computeStairsAndAdd = computeStairsAndAdd;
+window.computeWheelchairAndAdd = computeWheelchairAndAdd;
+window.addBlankTrialRow = addBlankTrialRow;
+window.downloadCsv = downloadCsv;
+
+// Initial render
+renderTable('walking'); renderTable('stairs'); renderTable('wheelchair');
+</script>
+</body>
+</html>
